@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Logic Optimization Investigation — Interactive Module</title>
+<style>
+  :root{
+    --ink:#0e1726;
+    --ink-soft:#3a4660;
+    --paper:#f5f3ee;
+    --paper-2:#fbfaf7;
+    --line:#d9d4c8;
+    --line-soft:#e7e3da;
+    --signal:#1f5fae;      /* identity blue */
+    --signal-soft:#e6eef8;
+    --flag:#b23a2e;        /* fraud / referral red */
+    --flag-soft:#f7e6e3;
+    --pass:#2f7d55;        /* approved green */
+    --pass-soft:#e4f1ea;
+    --amber:#b07d12;
+    --amber-soft:#f6edda;
+    --shadow:0 1px 2px rgba(14,23,38,.06),0 8px 24px rgba(14,23,38,.06);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:880px;margin:0 auto;padding:0 24px}
+
+  /* ---- header ---- */
+  header.masthead{
+    border-bottom:2px solid var(--ink);
+    background:var(--paper-2);
+    position:sticky;top:0;z-index:50;
+  }
+  .masthead .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 24px}
+  .brand{display:flex;flex-direction:column;line-height:1.1}
+  .brand .eyebrow{
+    font:600 11px/1.2 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+    letter-spacing:.18em;text-transform:uppercase;color:var(--flag);
+  }
+  .brand .title{font-weight:600;font-size:18px;letter-spacing:.01em}
+  .progresswrap{flex:1;max-width:320px}
+  .progress-meta{
+    font:600 10px/1 ui-sans-serif,system-ui,sans-serif;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--ink-soft);margin-bottom:6px;text-align:right;
+  }
+  .progress-track{height:5px;background:var(--line-soft);border-radius:99px;overflow:hidden}
+  .progress-fill{height:100%;width:0;background:var(--signal);transition:width .4s ease}
+
+  /* ---- hero ---- */
+  .hero{padding:56px 0 40px;border-bottom:1px solid var(--line)}
+  .hero .kicker{
+    font:600 12px/1.2 ui-sans-serif,system-ui,sans-serif;letter-spacing:.2em;
+    text-transform:uppercase;color:var(--signal);margin-bottom:18px;
+  }
+  .hero h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0 0 18px;font-weight:600;letter-spacing:-.01em}
+  .hero p.lede{font-size:19px;color:var(--ink-soft);margin:0 0 26px;max-width:62ch}
+  .casefile{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);
+    border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:var(--shadow);
+  }
+  .casefile div{background:var(--paper-2);padding:16px 18px}
+  .casefile .lab{font:600 10px/1.2 ui-sans-serif,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:6px}
+  .casefile .val{font-size:15px;font-weight:600}
+  @media(max-width:640px){.casefile{grid-template-columns:1fr}}
+
+  /* ---- how it works ---- */
+  .howto{background:var(--signal-soft);border:1px solid #cfe0f4;border-radius:10px;padding:20px 22px;margin:32px 0}
+  .howto h3{margin:0 0 8px;font-size:16px}
+  .howto p{margin:0;color:var(--ink-soft);font-size:15px}
+
+  /* ---- quote ---- */
+  blockquote.customer{
+    margin:0;padding:18px 22px;border-left:4px solid var(--flag);
+    background:var(--flag-soft);border-radius:0 8px 8px 0;font-size:17px;font-style:italic;color:#5d211a;
+  }
+  blockquote.customer cite{display:block;margin-top:8px;font-size:13px;font-style:normal;color:var(--flag);letter-spacing:.04em}
+
+  /* ---- step cards ---- */
+  section.step{padding:34px 0;border-bottom:1px solid var(--line)}
+  .step-head{display:flex;align-items:baseline;gap:14px;margin-bottom:6px}
+  .step-num{
+    flex:none;font:600 13px/1 ui-sans-serif,system-ui,sans-serif;letter-spacing:.1em;
+    color:var(--flag);border:1.5px solid var(--flag);border-radius:6px;padding:7px 9px;text-transform:uppercase;
+  }
+  .step-head h2{margin:0;font-size:24px;font-weight:600;letter-spacing:-.01em}
+  .step-sub{color:var(--ink-soft);margin:2px 0 18px;font-size:16px}
+
+  .prompt{background:var(--paper-2);border:1px solid var(--line);border-radius:10px;padding:20px 22px;box-shadow:var(--shadow)}
+  .prompt .q{font-weight:600;font-size:17px;margin:0 0 6px}
+  .prompt .hint{color:var(--ink-soft);font-size:14.5px;margin:0 0 14px}
+  .prompt ul{margin:0 0 14px;padding-left:20px;color:var(--ink-soft)}
+  .prompt ul li{margin:4px 0}
+
+  textarea{
+    width:100%;min-height:96px;resize:vertical;border:1px solid var(--line);border-radius:8px;
+    padding:12px 14px;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:#fff;color:var(--ink);
+  }
+  textarea:focus{outline:2px solid var(--signal);outline-offset:1px;border-color:var(--signal)}
+
+  .row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+  button{
+    font:600 14px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.02em;
+    border:none;border-radius:8px;padding:11px 16px;cursor:pointer;transition:transform .08s ease,filter .15s ease;
+  }
+  button:active{transform:translateY(1px)}
+  .btn-reveal{background:var(--ink);color:#fff}
+  .btn-reveal:hover{filter:brightness(1.12)}
+  .btn-reveal[disabled]{background:var(--line);color:var(--ink-soft);cursor:not-allowed}
+  .saved-flag{font:600 12px/1 ui-sans-serif,system-ui,sans-serif;color:var(--pass);opacity:0;transition:opacity .3s;letter-spacing:.04em}
+  .saved-flag.on{opacity:1}
+
+  /* ---- reveal panel ---- */
+  .reveal{margin-top:16px;border-radius:10px;border:1px solid var(--pass);background:var(--pass-soft);
+    overflow:hidden;max-height:0;opacity:0;transition:max-height .5s ease,opacity .4s ease}
+  .reveal.open{max-height:1600px;opacity:1}
+  .reveal-inner{padding:18px 22px}
+  .reveal-tag{font:600 10px/1.2 ui-sans-serif,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--pass);margin-bottom:10px}
+  .reveal-inner h4{margin:14px 0 6px;font-size:15px}
+  .reveal-inner h4:first-of-type{margin-top:0}
+  .reveal-inner p{margin:0 0 10px;font-size:15.5px}
+  .reveal-inner ul{margin:0 0 10px;padding-left:20px}
+  .reveal-inner li{margin:4px 0;font-size:15px}
+  .pill{display:inline-block;font:600 12px/1 ui-sans-serif,system-ui,sans-serif;padding:5px 9px;border-radius:99px;margin:2px 4px 2px 0}
+  .pill.flag{background:var(--flag-soft);color:var(--flag)}
+  .pill.sig{background:var(--signal-soft);color:var(--signal)}
+  .pill.amber{background:var(--amber-soft);color:var(--amber)}
+  code.sig-code{font:600 13px/1 ui-monospace,SFMono-Regular,Menlo,monospace;background:#fff;border:1px solid var(--line);border-radius:5px;padding:2px 6px;color:var(--flag)}
+
+  /* ---- transaction table ---- */
+  details.txns{margin:18px 0 0;border:1px solid var(--line);border-radius:10px;background:var(--paper-2);overflow:hidden}
+  details.txns summary{cursor:pointer;padding:14px 18px;font-weight:600;font-size:15px;list-style:none}
+  details.txns summary::-webkit-details-marker{display:none}
+  details.txns summary::after{content:"▸ show 29 transaction IDs";float:right;font:600 12px/1 ui-sans-serif,system-ui,sans-serif;color:var(--signal);letter-spacing:.02em}
+  details.txns[open] summary::after{content:"▾ hide transaction IDs"}
+  .txn-scroll{max-height:280px;overflow:auto;border-top:1px solid var(--line)}
+  table{width:100%;border-collapse:collapse;font:13.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
+  th,td{text-align:left;padding:8px 18px;border-bottom:1px solid var(--line-soft)}
+  thead th{position:sticky;top:0;background:var(--signal-soft);color:var(--signal);font:600 11px/1.2 ui-sans-serif,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+  tbody tr:hover{background:#fff}
+  .copy-id{cursor:pointer;border-bottom:1px dotted var(--ink-soft)}
+
+  /* ---- evaluate grid ---- */
+  .eval-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+  @media(max-width:640px){.eval-grid{grid-template-columns:1fr}}
+  .eval-card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--paper-2)}
+  .eval-card h4{margin:0 0 8px;font-size:14px;display:flex;align-items:center;gap:8px}
+  .eval-card h4 .dot{width:9px;height:9px;border-radius:50%}
+  .eval-card ul{margin:0;padding-left:18px;color:var(--ink-soft);font-size:14px}
+  .eval-card li{margin:3px 0}
+
+  /* ---- deliverable / summary builder ---- */
+  .deliverable{background:var(--ink);color:var(--paper);border-radius:12px;padding:30px 28px;margin:34px 0}
+  .deliverable h2{margin:0 0 6px;font-size:24px}
+  .deliverable p.sub{margin:0 0 20px;color:#b9c2d4;font-size:16px}
+  .deliverable label{display:block;font:600 11px/1.2 ui-sans-serif,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#9fb3d6;margin:14px 0 6px}
+  .deliverable textarea{background:#172131;border-color:#2b3a52;color:#fff}
+  .deliverable textarea:focus{outline-color:#6fa8e8}
+  .deliverable .row{margin-top:18px}
+  .btn-light{background:var(--paper);color:var(--ink)}
+  .btn-ghost{background:transparent;color:var(--paper);border:1.5px solid #3a4a64}
+
+  footer{padding:40px 0 70px;color:var(--ink-soft);font-size:14px}
+  footer .rule{height:1px;background:var(--line);margin-bottom:20px}
+
+  .note{font-size:13px;color:var(--ink-soft);font-style:italic}
+  .reset-note{margin-top:10px}
+
+  /* ---- analyzer ---- */
+  .analyzer{background:var(--paper-2);border:1px solid var(--line);border-radius:12px;padding:24px;box-shadow:var(--shadow)}
+  .analyzer .paste-row{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}
+  .analyzer textarea.json-in{flex:1;min-width:260px;min-height:120px;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace}
+  .analyzer .paste-side{display:flex;flex-direction:column;gap:8px;justify-content:flex-start;min-width:170px}
+  .btn-add{background:var(--signal);color:#fff}
+  .btn-add:hover{filter:brightness(1.1)}
+  .btn-danger{background:transparent;color:var(--flag);border:1.5px solid var(--flag)}
+  .parse-msg{font:600 13px/1.4 ui-sans-serif,system-ui,sans-serif;margin-top:10px;min-height:18px}
+  .parse-msg.ok{color:var(--pass)}
+  .parse-msg.err{color:var(--flag)}
+
+  .count-bar{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:22px 0 14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+  .count-bar .count{display:flex;flex-direction:column}
+  .count-bar .count b{font-size:26px;font-weight:600;line-height:1}
+  .count-bar .count span{font:600 10px/1.2 ui-sans-serif,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);margin-top:4px}
+  .count-bar .count.refer b{color:var(--flag)}
+  .count-bar .count.pass b{color:var(--pass)}
+
+  .grid-legend{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:12px;font:600 12px/1 ui-sans-serif,system-ui,sans-serif;color:var(--ink-soft)}
+  .grid-legend .lg{display:inline-flex;align-items:center;gap:6px}
+  .grid-legend .sw{width:12px;height:12px;border-radius:3px;display:inline-block}
+  .sw-refer{background:var(--flag)}.sw-pass{background:var(--pass)}.sw-driver{background:var(--amber)}
+  .expand-hint{margin-left:auto;color:var(--signal);font-style:italic}
+
+  .card-list{display:flex;flex-direction:column;gap:8px}
+  .txn-card{border:1px solid var(--line);border-left:4px solid var(--pass);border-radius:0 10px 10px 0;background:#fff;overflow:hidden}
+  .txn-card.is-refer{border-left-color:var(--flag)}
+  .txn-summary{width:100%;display:grid;grid-template-columns:18px 150px 78px 1fr auto 28px;align-items:center;gap:12px;
+    background:none;border:none;padding:12px 14px;cursor:pointer;text-align:left;font-family:inherit}
+  .txn-summary:hover{background:var(--paper)}
+  .txn-summary .caret{color:var(--ink-soft);font-size:12px}
+  .tref{font:600 13px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink)}
+  .copy-ref{cursor:pointer;border-bottom:1px dotted var(--ink-soft)}
+  .copy-ref:hover{color:var(--signal);border-bottom-color:var(--signal)}
+  .tdrivers{font:13px/1.3 ui-sans-serif,system-ui,sans-serif;color:var(--ink-soft);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .driver-chip{font:600 11px/1 ui-sans-serif,system-ui,sans-serif;background:var(--amber-soft);color:var(--amber);padding:4px 8px;border-radius:99px}
+  .driver-none{font-style:italic;color:var(--ink-soft)}
+  .tquick{display:flex;align-items:center;gap:8px;font:600 12px/1 ui-sans-serif,system-ui,sans-serif;color:var(--ink-soft)}
+  .tquick .above{color:var(--flag)}
+  .tdel{justify-self:end}
+  .tag-refer{display:inline-block;font:600 11px/1 ui-sans-serif,system-ui,sans-serif;color:var(--flag);background:var(--flag-soft);padding:4px 8px;border-radius:99px}
+  .tag-pass{display:inline-block;font:600 11px/1 ui-sans-serif,system-ui,sans-serif;color:var(--pass);background:var(--pass-soft);padding:4px 8px;border-radius:99px}
+  @media(max-width:680px){.txn-summary{grid-template-columns:18px 1fr auto;row-gap:8px}.tdrivers{grid-column:1/-1;padding-left:30px}.tquick{grid-column:1/-1;padding-left:30px}}
+
+  .txn-detail{max-height:0;overflow:hidden;transition:max-height .35s ease;background:var(--paper-2);border-top:1px solid transparent}
+  .txn-detail.open{max-height:2200px;border-top-color:var(--line-soft)}
+  .area-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;padding:14px}
+  .area-block{border:1px solid var(--line-soft);border-radius:8px;background:#fff;padding:10px 12px}
+  .area-block.driver{border:1.5px solid var(--amber);background:var(--amber-soft)}
+  .area-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:7px}
+  .area-name{font:600 13px/1.2 ui-sans-serif,system-ui,sans-serif;color:var(--ink)}
+  .driver-star{font:700 10px/1 ui-sans-serif,system-ui,sans-serif;color:var(--amber);letter-spacing:.04em}
+  .area-meta{display:flex;align-items:center;gap:6px;flex-shrink:0}
+  .area-score{font:600 12px/1 ui-monospace,Menlo,monospace;color:var(--ink)}
+  .area-dec{font:600 10px/1 ui-sans-serif,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;padding:3px 6px;border-radius:4px}
+  .dec-accept{background:var(--pass-soft);color:var(--pass)}
+  .dec-refer{background:var(--flag-soft);color:var(--flag)}
+  .area-codes{display:flex;flex-wrap:wrap;gap:4px}
+  .mini-code{font:600 11px/1 ui-monospace,Menlo,monospace;background:var(--signal-soft);color:var(--signal);padding:3px 6px;border-radius:4px}
+  .mini-empty{font-style:italic;color:var(--ink-soft);font-size:12px}
+
+  .kyc-wrap{padding:0 14px 14px}
+  .kyc-title{font:600 13px/1.2 ui-sans-serif,system-ui,sans-serif;margin-bottom:8px}
+  .kyc-hint{font-weight:400;color:var(--ink-soft);font-size:12px;font-style:italic}
+  .kyc-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px}
+  .kyc-cell{display:flex;justify-content:space-between;gap:8px;border:1px solid var(--line-soft);border-radius:6px;padding:6px 9px;background:#fff;font:13px/1.2 ui-sans-serif,system-ui,sans-serif}
+  .kyc-cell span{color:var(--ink-soft)}
+  .kyc-cell b{font-family:ui-monospace,Menlo,monospace}
+  .kyc-cell.kyc-low{border-color:var(--flag);background:var(--flag-soft)}
+  .kyc-cell.kyc-low b{color:var(--flag)}
+  .above{color:var(--flag);font-weight:600}
+  .del-x{cursor:pointer;color:var(--ink-soft);font-weight:700;border:none;background:none;font-size:16px;padding:0 4px;line-height:1}
+  .del-x:hover{color:var(--flag)}
+
+  /* view tabs */
+  .view-tabs{display:flex;gap:4px;margin:20px 0 16px;border-bottom:1px solid var(--line)}
+  .vtab{background:none;border:none;border-bottom:2px solid transparent;border-radius:0;padding:9px 14px;
+    font:600 13px/1 ui-sans-serif,system-ui,sans-serif;color:var(--ink-soft);cursor:pointer;margin-bottom:-1px}
+  .vtab:hover{color:var(--ink)}
+  .vtab.active{color:var(--signal);border-bottom-color:var(--signal)}
+
+  /* compare matrix */
+  .matrix-scroll{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:560px}
+  table.matrix{border-collapse:collapse;font:13px/1.4 ui-sans-serif,system-ui,sans-serif;width:max-content;min-width:100%}
+  table.matrix th,table.matrix td{padding:8px 12px;border-bottom:1px solid var(--line-soft);border-right:1px solid var(--line-soft);white-space:nowrap;vertical-align:top}
+  table.matrix tr.section-row td,table.matrix tr.section-row th{background:var(--paper);font:600 11px/1.2 ui-sans-serif,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft)}
+  table.matrix th.rowhead{position:sticky;left:0;background:var(--paper-2);z-index:2;text-align:left;font:600 12px/1.3 ui-sans-serif,system-ui,sans-serif;min-width:150px}
+  table.matrix thead th{position:sticky;top:0;background:var(--signal-soft);color:var(--signal);z-index:3;font:600 12px/1.2 ui-monospace,Menlo,monospace;text-align:left}
+  table.matrix thead th.rowhead{z-index:4}
+  table.matrix thead th .coldec{display:block;margin-top:4px;font-family:ui-sans-serif,system-ui,sans-serif}
+  table.matrix td.above{color:var(--flag);font-weight:700;background:var(--flag-soft)}
+  table.matrix td.driver-cell{background:var(--amber-soft);color:var(--amber);font-weight:600}
+  table.matrix td.codes-cell{white-space:normal;width:230px;min-width:230px;max-width:230px}
+  table.matrix td.codes-cell .mini-code{margin:1px;display:inline-block}
+  table.matrix th:not(.rowhead),table.matrix td:not(.codes-cell){min-width:130px}
+
+  /* reason-code overlap table */
+  .code-controls{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-bottom:12px;font:600 13px/1 ui-sans-serif,system-ui,sans-serif;color:var(--ink-soft)}
+  .code-controls select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px}
+  .code-controls .chk{display:inline-flex;align-items:center;gap:6px;font-weight:400}
+  .codetable-scroll{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:520px}
+  table.codetable{border-collapse:collapse;width:100%;font:13px/1.4 ui-sans-serif,system-ui,sans-serif}
+  table.codetable th,table.codetable td{padding:8px 12px;border-bottom:1px solid var(--line-soft);text-align:left}
+  table.codetable thead th{position:sticky;top:0;background:var(--signal-soft);color:var(--signal);font:600 11px/1.2 ui-sans-serif,system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase}
+  table.codetable td.ccode{font:600 13px/1 ui-monospace,Menlo,monospace}
+  table.codetable tr.both-row td.ccode{color:var(--amber)}
+  .bar{height:8px;border-radius:99px;background:var(--line-soft);overflow:hidden;min-width:60px;display:inline-block;vertical-align:middle;width:90px}
+  .bar i{display:block;height:100%;background:var(--signal)}
+  .split{font:600 12px/1 ui-monospace,Menlo,monospace}
+  .split .r{color:var(--flag)}.split .p{color:var(--pass)}
+  .code-row-detail td{background:var(--paper);font-size:12.5px;color:var(--ink-soft)}
+  .code-row-detail .who{display:inline-flex;flex-wrap:wrap;gap:4px}
+  .code-row-detail .who span{font:600 11px/1 ui-monospace,Menlo,monospace;padding:3px 6px;border-radius:4px;background:#fff;border:1px solid var(--line-soft)}
+  .code-row-detail .who span.is-r{border-color:var(--flag);color:var(--flag)}
+  .code-row-detail .who span.is-p{border-color:var(--pass);color:var(--pass)}
+  .clickable{cursor:pointer}.clickable:hover{background:var(--paper)}
+
+  .empty-state{text-align:center;color:var(--ink-soft);padding:34px 16px;font-size:15px;font-style:italic}
+  .fsub{color:var(--ink-soft);font-size:14px;margin:0 0 14px}
+  /* print-only deliverable document */
+  #print-area{display:none}
+  #print-area .print-head{border-bottom:2px solid #111;padding-bottom:14px;margin-bottom:22px}
+  #print-area .print-eyebrow{font:600 11px/1.2 Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#b23a2e;margin-bottom:8px}
+  #print-area h1{font:600 24px/1.2 Georgia,serif;margin:0 0 8px;color:#111}
+  #print-area .print-meta{font:13px/1.4 Arial,sans-serif;color:#555}
+  #print-area .print-sec{font:600 12px/1.2 Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#1f5fae;border-bottom:1px solid #ccc;padding-bottom:6px;margin:26px 0 14px}
+  #print-area .print-q{margin:0 0 16px;break-inside:avoid}
+  #print-area .print-qtitle{font:600 14px/1.35 Arial,sans-serif;color:#111;margin-bottom:5px}
+  #print-area .print-ans{font:13.5px/1.55 Georgia,serif;color:#222}
+  #print-area .print-ans p{margin:0 0 7px}
+  #print-area .pa-empty{color:#999;font-style:italic}
+
+  @media print{
+    @page{margin:18mm 16mm}
+    body{background:#fff}
+    /* hide the interactive app entirely */
+    body > header.masthead,body > .wrap{display:none !important}
+    /* show only the print document, lifted out of the hidden wrap */
+    #print-area{display:block !important;position:static;color:#000}
+  }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="brand">
+      <span class="eyebrow">Investigation Lab</span>
+      <span class="title">Logic Optimization Exercise</span>
+    </div>
+    <div class="progresswrap">
+      <div class="progress-meta" id="pmeta">0% complete</div>
+      <div class="progress-track"><div class="progress-fill" id="pfill"></div></div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="kicker">Customer Investigation · Simulated Case</div>
+    <h1>Could smarter decision logic have caught this fraud pattern?</h1>
+    <p class="lede">A customer flagged a batch of applications that passed verification — or were stepped up to document verification — yet matched a known fraud trend. Your job is to investigate the transactions, form hypotheses, and decide whether the customer's decision logic could be optimized.</p>
+
+    <div class="casefile">
+      <div><div class="lab">Account</div><div class="val">MeridianLink</div></div>
+      <div><div class="lab">Population</div><div class="val">29 transactions</div></div>
+      <div><div class="lab">Window</div><div class="val">May 1 – May 13, 2026</div></div>
+    </div>
+
+    <blockquote class="customer">
+      "Here's a few from this month that passed Socure, or were stepped up to DocV — but the applicant information, employment info, and ID attached to the application match the fraud trend we're seeing."
+      <cite>— Customer observation</cite>
+    </blockquote>
+
+    <div class="howto">
+      <h3>How this module works</h3>
+      <p>Each step asks you to investigate and record your own thinking <em>first</em>. Once you've written an answer, you can unlock the walkthrough for that step and compare your reasoning against how an analyst approached it. Your notes are saved in this browser as you go, and you can export everything as your deliverable at the end. There is no single correct answer — the reasoning is the point.</p>
+    </div>
+  </div>
+
+  <!-- OBJECTIVE / WHAT TO EVALUATE -->
+  <section class="step">
+    <div class="step-head"><span class="step-num">Brief</span><h2>What you're evaluating</h2></div>
+    <p class="step-sub">Before you open a single transaction, here's the lens. As you review each application in the dashboard, look across four signal families and watch for what repeats.</p>
+
+    <div class="eval-grid">
+      <div class="eval-card">
+        <h4><span class="dot" style="background:var(--signal)"></span>Identity signals</h4>
+        <ul><li>Identity confidence indicators</li><li>Verification outcomes</li><li>Risk indicators</li><li>Signal consistency across applicants</li></ul>
+      </div>
+      <div class="eval-card">
+        <h4><span class="dot" style="background:var(--flag)"></span>Device &amp; behavioral</h4>
+        <ul><li>Device patterns</li><li>Velocity indicators</li><li>Shared infrastructure</li><li>Behavioral anomalies</li></ul>
+      </div>
+      <div class="eval-card">
+        <h4><span class="dot" style="background:var(--amber)"></span>Document verification</h4>
+        <ul><li>Why was DocV triggered?</li><li>What was the DocV outcome?</li><li>Indicators that should influence downstream decisions?</li></ul>
+      </div>
+      <div class="eval-card">
+        <h4><span class="dot" style="background:var(--pass)"></span>Cross-transaction</h4>
+        <ul><li>Similar employment information</li><li>Shared attributes</li><li>Repeated patterns</li><li>Connections between applications</li></ul>
+      </div>
+    </div>
+
+    <details class="txns">
+      <summary>Transaction IDs for this case</summary>
+      <div class="txn-scroll">
+        <table>
+          <thead><tr><th>Transaction date</th><th>Socure reference ID</th></tr></thead>
+          <tbody id="txn-body"></tbody>
+        </table>
+      </div>
+    </details>
+    <p class="note reset-note">Tip: click any reference ID to copy it for lookup in the dashboard.</p>
+  </section>
+
+  <!-- ANALYZER -->
+  <section class="step">
+    <div class="step-head"><span class="step-num">Lab</span><h2>Transaction comparison tool</h2></div>
+    <p class="step-sub">Paste the full JSON response for each transaction. The tool lines them up so you can compare every field side by side — scores, reason codes, and which module drove each decision — and see which characteristics recur across the population. It reports only what's in the data; the conclusions are yours to draw.</p>
+
+    <div class="analyzer">
+      <div class="paste-row">
+        <textarea class="json-in" id="json-in" placeholder='Paste a transaction&#39;s JSON response here, then press Add transaction.&#10;&#10;You can also paste several at once — as a [ ] array, or back-to-back.'></textarea>
+        <div class="paste-side">
+          <button class="btn-add" id="btn-add">Add transaction</button>
+          <button class="btn-danger" id="btn-clear-data">Clear all data</button>
+        </div>
+      </div>
+      <div class="parse-msg" id="parse-msg"></div>
+
+      <div class="count-bar" id="count-bar" style="display:none">
+        <div class="count"><b id="c-total">0</b><span>Transactions</span></div>
+        <div class="count refer"><b id="c-refer">0</b><span>Referred</span></div>
+        <div class="count pass"><b id="c-pass">0</b><span>Passed</span></div>
+        <div class="count"><b id="c-thresh">—</b><span>Refer threshold</span></div>
+      </div>
+
+      <div class="view-tabs" id="view-tabs" style="display:none">
+        <button class="vtab active" data-view="cards">Per transaction</button>
+        <button class="vtab" data-view="matrix">Compare side by side</button>
+        <button class="vtab" data-view="codes">Reason-code overlap</button>
+      </div>
+
+      <div id="view-cards" class="view-pane">
+        <div class="grid-legend">
+          <span class="lg"><span class="sw sw-refer"></span>Referred</span>
+          <span class="lg"><span class="sw sw-pass"></span>Passed</span>
+          <span class="lg"><span class="sw sw-driver"></span>Driver module (the one that forced the decision)</span>
+          <span class="lg expand-hint">▸ click a transaction to expand every area</span>
+        </div>
+        <div id="grid-body" class="card-list"></div>
+      </div>
+
+      <div id="view-matrix" class="view-pane" style="display:none">
+        <p class="fsub">Every transaction as a column. Scroll across to compare the same field down each row. Sigma scores at or above the referral threshold are marked.</p>
+        <div class="matrix-scroll"><table class="matrix" id="matrix-table"></table></div>
+      </div>
+
+      <div id="view-codes" class="view-pane" style="display:none">
+        <p class="fsub">How many transactions each reason code appears in, and how it splits between referred and passed. Click a code to see exactly which transactions carry it. Nothing here is weighted or ranked as "important" — it's a raw count.</p>
+        <div class="code-controls">
+          <label>Sort: <select id="code-sort"><option value="freq">Most frequent</option><option value="code">Code (A–Z)</option><option value="split">Spans both groups first</option></select></label>
+          <label class="chk"><input type="checkbox" id="code-onlyboth"> Only codes in both referred &amp; passed</label>
+        </div>
+        <div class="codetable-scroll"><table class="codetable" id="codetable"></table></div>
+      </div>
+
+      <div class="empty-state" id="empty-state">No transactions yet. Paste a JSON response above to begin comparing.</div>
+    </div>
+  </section>
+
+  <!-- STEPS CONTAINER -->
+  <div id="steps"></div>
+
+  <!-- DELIVERABLE -->
+  <div class="deliverable">
+    <h2>Your deliverable</h2>
+    <p class="sub">Pull your investigation together into a brief summary — the same artifact you'd hand a customer. Draft it here, then download it as a PDF that includes your notes from every step.</p>
+
+    <label for="d1">Patterns identified</label>
+    <textarea id="d1" data-key="d1" placeholder="What did the fraud population have in common?"></textarea>
+    <label for="d2">Signals reviewed</label>
+    <textarea id="d2" data-key="d2" placeholder="Which signals, scores, and reason codes did you lean on?"></textarea>
+    <label for="d3">Logic areas investigated</label>
+    <textarea id="d3" data-key="d3" placeholder="Where in the decision flow would you look — identity, DocV, downstream?"></textarea>
+    <label for="d4">Potential optimization recommendations</label>
+    <textarea id="d4" data-key="d4" placeholder="What would you investigate changing — and why conditional logic over a blanket rule?"></textarea>
+    <label for="d5">Expected benefits and risks</label>
+    <textarea id="d5" data-key="d5" placeholder="What's the tradeoff? What must be validated before deployment?"></textarea>
+
+    <div class="row">
+      <button class="btn-light" id="print">Download as PDF</button>
+      <span class="saved-flag" id="d-saved">saved</span>
+    </div>
+    <p class="note" style="color:#9fb3d6;margin-top:10px">Opens your browser&#39;s print dialog — choose &ldquo;Save as PDF&rdquo; as the destination.</p>
+  </div>
+
+  <footer>
+    <div class="rule"></div>
+    <p><strong>Reminder.</strong> This exercise simulates a real customer investigation. There's no single correct answer — focus on understanding the data, forming hypotheses, testing them against the population, and explaining your reasoning. The live solution walkthrough is reviewed during the session.</p>
+    <p class="note">Your notes live only in this browser. <a href="#" id="reset">Clear all my answers</a></p>
+  </footer>
+
+</div>
+
+<!-- print-only document (direct body child so it survives hiding .wrap) -->
+<div id="print-area" aria-hidden="true"></div>
+
+<script>
+/* ---------- transaction data ---------- */
+const txns = [
+["5/1/2026 12:54","8e39d291-7ca6-416f-8e89-a9ab38a39a9b"],
+["5/1/2026 12:57","708c53c8-31cc-4634-aa78-9ff89e5b8954"],
+["5/4/2026 12:30","98040e2c-e463-42a7-9878-d521fd671745"],
+["5/4/2026 12:52","08c92956-8b17-4e75-9c63-8ee2acdd98c3"],
+["5/4/2026 12:55","24b75922-cb13-4979-ad29-888564120129"],
+["5/4/2026 12:58","19edb794-06c2-4091-908e-07f9c107cefa"],
+["5/5/2026 5:24","4a5daffa-0c90-4d4d-929d-0928c5b701f7"],
+["5/5/2026 5:37","2a7b7530-675d-45d8-90ae-5e0c24479ccc"],
+["5/5/2026 5:45","4aa84c24-d87a-4b43-af03-51270e2dc8d1"],
+["5/5/2026 6:00","603887cb-db09-49b0-bcae-b7412a9fc8ef"],
+["5/5/2026 12:23","a978d440-fecc-4f97-a2b5-3a3e3b82002f"],
+["5/5/2026 12:26","08411392-244e-4950-9683-476e243fad07"],
+["5/5/2026 12:30","c4606fdd-3f1a-4ce7-8435-45d5760e34c4"],
+["5/6/2026 12:49","1f2c7de2-e847-4018-9ce2-8949524667cc"],
+["5/6/2026 12:54","3fd9ac15-d5df-446d-977b-e532abbb642b"],
+["5/6/2026 12:57","8972fb25-124e-4569-827a-680236f8d337"],
+["5/6/2026 14:10","a57961f9-784e-49d2-903a-d40d1294692e"],
+["5/6/2026 14:22","acfbaf19-e74a-419e-b199-2213b3b5ef7b"],
+["5/7/2026 12:35","27500b4e-2635-4ec1-b564-15165c5bfb08"],
+["5/7/2026 12:58","ccaafb84-5efd-4138-b39f-2ff7caf2a36a"],
+["5/12/2026 12:17","67af04c4-1263-405e-a722-68ce47281142"],
+["5/12/2026 12:21","d37fad0b-0e55-46a5-a496-9c24b16b684d"],
+["5/12/2026 12:24","9910a178-3b50-4090-b8ee-fa2366d61d30"],
+["5/13/2026 11:57","a0c6839e-0ceb-4830-8785-d057fef5f91e"],
+["5/13/2026 12:20","d6111f06-21b6-45f8-93fb-8ccd3442092d"],
+["5/13/2026 12:24","d9df94ba-5675-4929-8f61-ee88981ac954"],
+["5/13/2026 12:26","e6c3d0a2-83f5-4f7c-95b2-2bc257118a63"],
+["5/13/2026 12:33","3c46c85d-0002-4aba-8347-eb6e522f611d"],
+["5/13/2026 12:42","0add6f89-acf5-4c44-99cb-b9c3d7353f17"]
+];
+
+/* ---------- step content (prompts + walkthrough) ---------- */
+const steps = [
+{
+  key:"q1",
+  num:"Q1",
+  title:"What do these transactions have in common?",
+  sub:"Start broad. Before isolating fraud, separate the population by how the existing logic already handled each application — then describe the shared characteristics.",
+  q:"What common characteristics do you observe across the provided transactions?",
+  hint:"A useful first cut: how many were already frictioned (referred to DocV) versus how many passed?",
+  reveal:`
+    <h4>Start with the existing decision outcomes</h4>
+    <p>Before looking at individual signals, split the population by how the current logic handled it. The majority of these transactions were <strong>already referred to Document Verification</strong> by the customer's existing logic. That's the important first finding.</p>
+    <p>It reframes the question. Instead of "how do we stop this fraud ring?", the sharper question is: <em>is the current logic actually missing fraud, or is fraud being correctly frictioned but still slipping through the downstream process?</em></p>
+    <h4>Questions to put back to the customer</h4>
+    <ul>
+      <li>What percentage failed DocV?</li>
+      <li>What percentage abandoned during DocV?</li>
+      <li>What percentage successfully passed DocV?</li>
+      <li>Which of these ultimately became confirmed fraud losses?</li>
+    </ul>
+    <p>Without those answers you can't yet tell whether the problem lives in <span class="pill sig">detection</span><span class="pill amber">verification</span><span class="pill flag">downstream decisioning</span></p>
+  `
+},
+{
+  key:"q2",
+  num:"Q2",
+  title:"Which signals are most predictive?",
+  sub:"Review the referred group, then the passed group. Note which signals and reason codes keep showing up.",
+  q:"What signals appear to be most predictive of the fraud pattern?",
+  hint:"Look at the referred population first — what caused the referral? Then ask what the passed applications still share with it.",
+  reveal:`
+    <h4>The referred population</h4>
+    <p>Almost every referred transaction shared the same characteristic:</p>
+    <p><span class="pill flag">Sigma Fraud ≥ 0.90</span><span class="pill flag">Referred to DocV</span></p>
+    <p>Several also rendered <code class="sig-code">R615 — phone number is non-fixed or over-the-top VoIP</code>. This isn't a logic failure — it's evidence the model <em>is</em> detecting elevated risk. The existing logic is already doing a good job identifying this pattern.</p>
+    <h4>The passed population</h4>
+    <p>Most of the applications that passed showed slightly elevated Sigma Fraud, elevated Phone Risk, and R615 present — but Sigma Fraud generally stayed <em>below</em> the customer's referral threshold, so the existing logic never triggered, despite sharing characteristics with the referred fraud.</p>
+    <h4>So what's predictive?</h4>
+    <p>R615 alone may not be meaningful — it appears in both groups. But <strong>paired with elevated fraud or phone risk</strong>, it becomes much more interesting as a companion signal.</p>
+  `
+},
+{
+  key:"q3",
+  num:"Q3",
+  title:"Why did each application get its outcome?",
+  sub:"Compare the two groups directly. The right question is what exists in BOTH — not what exists only in fraud.",
+  q:"Why do you think these applications received their final decision outcomes?",
+  hint:"Ask: what's shared across both the referred and passed groups, and what was the single thing that differed?",
+  reveal:`
+    <h4>Compare, don't isolate</h4>
+    <p>The instinct is to ask "what's unique to fraud?" The more useful question is "what exists in <strong>both</strong> groups?" Across both populations you see elevated fraud scores, elevated phone risk, and frequent R615.</p>
+    <h4>The deciding difference</h4>
+    <p>The primary difference between referred and passed was simply <strong>whether the fraud score crossed the customer's referral threshold.</strong> Applications got their outcome based on that single line — not on the presence or absence of the underlying risk characteristics, which were largely shared.</p>
+    <p>That tells you the passed applications weren't "clean" — they carried similar risk but sat just under the trigger.</p>
+  `
+},
+{
+  key:"q4",
+  num:"Q4",
+  title:"What would you investigate optimizing?",
+  sub:"Think in conditional logic, not blanket rules. The theme is improving precision, not just recall.",
+  q:"If you were responsible for this customer's decision logic, what areas would you investigate for optimization?",
+  hint:"Resist 'reject if R615.' What combinations of signals consistently appear in confirmed fraud?",
+  reveal:`
+    <h4>Think in combinations</h4>
+    <p>Rather than a blunt rule like "reject if R615," consider whether combinations are more predictive — improving <strong>precision</strong> rather than simply increasing recall:</p>
+    <ul>
+      <li>Elevated Sigma Fraud <strong>AND</strong> R615</li>
+      <li>Elevated Phone Risk <strong>AND</strong> R615</li>
+      <li>Moderate fraud score <strong>+</strong> high phone risk <strong>+</strong> R615</li>
+    </ul>
+    <p>The goal isn't to block every VoIP phone — it's to find combinations that consistently appear in confirmed fraud while minimizing impact to legitimate applicants.</p>
+    <h4>Three areas worth investigating</h4>
+    <ul>
+      <li><strong>R615 as a companion signal.</strong> It appears across both referred and passed fraud; it may add value paired with elevated fraud indicators.</li>
+      <li><strong>Lower fraud-score combinations.</strong> Some fraud sits just below the referral threshold. Rather than lowering the threshold globally, test conditional combinations that improve precision.</li>
+      <li><strong>Downstream outcomes.</strong> Pull DocV pass rate, fail rate, abandonment rate, and confirmed fraud after a successful DocV. Those metrics tell you whether the fix belongs in Identity, Document Verification, or downstream decisioning.</li>
+    </ul>
+  `
+},
+{
+  key:"q5",
+  num:"Q5",
+  title:"What tradeoffs come before any change?",
+  sub:"This exercise gave you only confirmed fraud. That limitation shapes every recommendation.",
+  q:"What tradeoffs would you consider before making any logic changes?",
+  hint:"What's missing from this population, and what can't you measure without it?",
+  reveal:`
+    <h4>Validate before tightening</h4>
+    <p>A key limitation: the customer only supplied confirmed fraud — the "bads." No legitimate applications were reviewed. Without a representative good population you cannot estimate:</p>
+    <p><span class="pill sig">False positive impact</span><span class="pill sig">Approval loss</span><span class="pill sig">Customer friction</span></p>
+    <p>So any recommendation here is a <strong>hypothesis</strong>, not a production change. The strongest hypothesis from this investigation is that <em>R615, combined with elevated fraud or phone-risk scores, may help identify fraud that currently falls just below the referral threshold</em> — but it should be validated against the customer's legitimate population first, to confirm improved precision without adding unnecessary friction.</p>
+    <h4>The bottom line</h4>
+    <p>The exercise does <strong>not</strong> show the customer's logic is ineffective. Most of the fraud ring was already being referred appropriately. The real opportunity is understanding the smaller population that passed.</p>
+  `
+}
+];
+
+/* ---------- robust copy (works on file:// and http) ---------- */
+function copyText(text){
+  if(navigator.clipboard && window.isSecureContext){
+    return navigator.clipboard.writeText(text).catch(()=>fallbackCopy(text));
+  }
+  return Promise.resolve(fallbackCopy(text));
+}
+function fallbackCopy(text){
+  try{
+    const ta=document.createElement('textarea');
+    ta.value=text; ta.setAttribute('readonly','');
+    ta.style.position='fixed'; ta.style.top='-9999px';
+    document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    return true;
+  }catch(e){ return false; }
+}
+function flashCopied(el,original){
+  const o=original!==undefined?original:el.textContent;
+  el.textContent='copied ✓';
+  setTimeout(()=>{el.textContent=o;},900);
+}
+
+/* ---------- render ---------- */
+const tbody = document.getElementById('txn-body');
+txns.forEach(([d,id])=>{
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td>${d}</td><td><span class="copy-id" data-full="${id}" title="click to copy">${id}</span></td>`;
+  tbody.appendChild(tr);
+});
+tbody.addEventListener('click',e=>{
+  const el=e.target.closest('.copy-id');
+  if(!el)return;
+  const full=el.dataset.full||el.textContent;
+  copyText(full).then(()=>flashCopied(el,full));
+});
+
+const stepsEl=document.getElementById('steps');
+steps.forEach(s=>{
+  const sec=document.createElement('section');
+  sec.className='step';
+  sec.innerHTML=`
+    <div class="step-head"><span class="step-num">${s.num}</span><h2>${s.title}</h2></div>
+    <p class="step-sub">${s.sub}</p>
+    <div class="prompt">
+      <p class="q">${s.q}</p>
+      <p class="hint">${s.hint}</p>
+      <textarea data-key="${s.key}" placeholder="Record your investigation and reasoning…"></textarea>
+      <div class="row">
+        <button class="btn-reveal" data-reveal="${s.key}" disabled>Write an answer to unlock the walkthrough</button>
+        <span class="saved-flag" data-saved="${s.key}">saved</span>
+      </div>
+      <div class="reveal" data-panel="${s.key}">
+        <div class="reveal-inner">
+          <div class="reveal-tag">Walkthrough · how an analyst approached it</div>
+          ${s.reveal}
+        </div>
+      </div>
+    </div>`;
+  stepsEl.appendChild(sec);
+});
+
+/* ---------- state (in-memory; persists for the session) ---------- */
+const store={};
+const allKeys=[...steps.map(s=>s.key),'d1','d2','d3','d4','d5'];
+
+function setSaved(key){
+  if(!key)return;
+  const f=document.querySelector(`[data-saved="${key}"]`)||(key.startsWith('d')?document.getElementById('d-saved'):null);
+  if(f){f.classList.add('on');clearTimeout(f._t);f._t=setTimeout(()=>f.classList.remove('on'),1200);}
+}
+function updateProgress(){
+  const done=steps.filter(s=>(store[s.key]||'').trim().length>0).length;
+  const pct=Math.round(done/steps.length*100);
+  document.getElementById('pfill').style.width=pct+'%';
+  document.getElementById('pmeta').textContent=`${pct}% complete · ${done}/${steps.length} steps`;
+}
+
+document.querySelectorAll('textarea[data-key]').forEach(t=>{
+  const key=t.dataset.key;
+  t.addEventListener('input',()=>{
+    store[key]=t.value;
+    setSaved(key);
+    const btn=document.querySelector(`[data-reveal="${key}"]`);
+    if(btn){
+      if(t.value.trim().length>0){btn.disabled=false;btn.textContent='Reveal the walkthrough';}
+      else{btn.disabled=true;btn.textContent='Write an answer to unlock the walkthrough';}
+    }
+    updateProgress();
+  });
+});
+
+document.querySelectorAll('[data-reveal]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const key=btn.dataset.reveal;
+    const panel=document.querySelector(`[data-panel="${key}"]`);
+    const open=panel.classList.toggle('open');
+    btn.textContent=open?'Hide the walkthrough':'Reveal the walkthrough';
+  });
+});
+
+/* ---------- build a clean printable document, then PDF via print dialog ---------- */
+function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function answerHtml(v){
+  const t=(v||'').trim();
+  if(!t)return '<p class="pa-empty">— not answered —</p>';
+  return t.split(/\n{2,}/).map(p=>`<p>${esc(p).replace(/\n/g,'<br>')}</p>`).join('');
+}
+document.getElementById('print').addEventListener('click',()=>{
+  const dl=[['Patterns identified','d1'],['Signals reviewed','d2'],['Logic areas investigated','d3'],['Potential optimization recommendations','d4'],['Expected benefits and risks','d5']];
+  const today=new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});
+  let html=`
+    <div class="print-head">
+      <div class="print-eyebrow">Logic Optimization Exercise — Investigation Summary</div>
+      <h1>MeridianLink fraud-pattern investigation</h1>
+      <div class="print-meta">Population: 29 transactions · Window: May 1–13, 2026 · Prepared ${today}</div>
+    </div>
+    <h2 class="print-sec">Investigation notes</h2>`;
+  steps.forEach(s=>{
+    html+=`<div class="print-q"><div class="print-qtitle">${s.num}. ${esc(s.q)}</div><div class="print-ans">${answerHtml(store[s.key])}</div></div>`;
+  });
+  html+=`<h2 class="print-sec">Deliverable</h2>`;
+  dl.forEach(([label,k])=>{
+    html+=`<div class="print-q"><div class="print-qtitle">${label}</div><div class="print-ans">${answerHtml(store[k])}</div></div>`;
+  });
+  const area=document.getElementById('print-area');
+  area.innerHTML=html;
+  window.print();
+});
+
+document.getElementById('reset').addEventListener('click',e=>{
+  e.preventDefault();
+  if(!confirm('Clear all your answers in this session?'))return;
+  allKeys.forEach(k=>delete store[k]);
+  document.querySelectorAll('textarea').forEach(t=>t.value='');
+  document.querySelectorAll('[data-reveal]').forEach(b=>{b.disabled=true;b.textContent='Write an answer to unlock the walkthrough';});
+  document.querySelectorAll('[data-panel]').forEach(p=>p.classList.remove('open'));
+  updateProgress();
+});
+
+updateProgress();
+
+/* ========== TRANSACTION COMPARISON TOOL ========== */
+const records=[]; // parsed transactions
+
+function num(v){return (typeof v==='number'&&!isNaN(v))?v:null;}
+function fmt(v){return v===null?'—':v.toFixed(3).replace(/0+$/,'').replace(/\.$/,'');}
+
+// module display config: json key, label, and matching decision.details key
+const AREAS=[
+  {k:'fraud',           label:'Fraud (Sigma)',          dk:'fraud',                  scorePath:o=>{const s=o?.fraud?.scores?.find?.(x=>/sigma/i.test(x.name))||o?.fraud?.scores?.[0];return num(s?.score);}},
+  {k:'synthetic',       label:'Synthetic',              dk:'synthetic',              scorePath:o=>num(o?.synthetic?.scores?.[0]?.score)},
+  {k:'phoneRisk',       label:'Phone risk',             dk:'phonerisk',              scorePath:o=>num(o?.phoneRisk?.score)},
+  {k:'emailRisk',       label:'Email risk',             dk:'emailrisk',              scorePath:o=>num(o?.emailRisk?.score)},
+  {k:'addressRisk',     label:'Address risk',           dk:'addressrisk',            scorePath:o=>num(o?.addressRisk?.score)},
+  {k:'nameAddressCorrelation',label:'Name·Address corr.',dk:'nameaddresscorrelation',scorePath:o=>num(o?.nameAddressCorrelation?.score)},
+  {k:'nameEmailCorrelation',  label:'Name·Email corr.',  dk:'nameemailcorrelation', scorePath:o=>num(o?.nameEmailCorrelation?.score)},
+  {k:'namePhoneCorrelation',  label:'Name·Phone corr.',  dk:'namephonecorrelation', scorePath:o=>num(o?.namePhoneCorrelation?.score)},
+  {k:'kyc',             label:'KYC',                    dk:'kyc',                    scorePath:o=>null},
+  {k:'deviceRisk',      label:'Device risk',            dk:'devicerisk',             scorePath:o=>null},
+  {k:'globalWatchlist', label:'Global watchlist',       dk:'watchlistplus',          scorePath:o=>null},
+  {k:'alertList',       label:'Alert list',             dk:'alertlist',              scorePath:o=>null}
+];
+
+function extract(obj){
+  const codeSet=new Set();
+  AREAS.forEach(a=>{(obj?.[a.k]?.reasonCodes||[]).forEach(c=>codeSet.add(c));});
+  let thresh=null;
+  const m=(obj?.decision?.modelName||'').match(/threshold\s*([0-9.]+)/i);
+  if(m)thresh=parseFloat(m[1]);
+  const decision=(obj?.decision?.value||'').toLowerCase();
+  const details=obj?.decision?.details||{};
+
+  // build per-area detail
+  const areas=AREAS.map(a=>{
+    const node=obj?.[a.k]||{};
+    const sub=(details[a.dk]?.decision||'').toLowerCase();
+    return {
+      key:a.k, label:a.label,
+      codes:(node.reasonCodes||[]).slice(),
+      score:a.scorePath(obj),
+      subDecision:sub,                       // accept / refer / reject / review / ''
+      isDriver: sub && sub!=='accept',       // this module pushed friction
+      fields: a.k==='kyc'?(node.fieldValidations||null):null
+    };
+  });
+  const drivers=areas.filter(a=>a.isDriver).map(a=>a.label);
+
+  return {
+    ref: obj?.referenceId||'(no reference id)',
+    decision, isRefer: decision==='refer'||decision==='reject'||decision==='review',
+    sigma: AREAS[0].scorePath(obj),
+    phone: num(obj?.phoneRisk?.score),
+    email: num(obj?.emailRisk?.score),
+    address: num(obj?.addressRisk?.score),
+    synthetic: num(obj?.synthetic?.scores?.[0]?.score),
+    namePhone: num(obj?.namePhoneCorrelation?.score),
+    mobileValid: num(obj?.kyc?.fieldValidations?.mobileNumber),
+    threshold: thresh,
+    hasR615: codeSet.has('R615'),
+    codes: codeSet,
+    areas, drivers
+  };
+}
+
+function parsePastedText(text){
+  text=text.trim();
+  if(!text)throw new Error('Nothing pasted.');
+  try{
+    const v=JSON.parse(text);
+    return Array.isArray(v)?v:[v];
+  }catch(e){/* fall through */}
+  const repaired='['+text.replace(/}\s*{/g,'},{')+']';
+  try{ return JSON.parse(repaired); }
+  catch(e){ throw new Error('Could not read that as JSON. Paste the full dashboard response (starts with { and ends with }).'); }
+}
+
+const $ = id=>document.getElementById(id);
+
+function addFromText(text){
+  let parsed;
+  try{ parsed=parsePastedText(text); }
+  catch(e){ flashParse(e.message,false); return; }
+  let added=0,dupes=0;
+  parsed.forEach(o=>{
+    const r=extract(o);
+    if(records.some(x=>x.ref===r.ref && r.ref!=='(no reference id)')){dupes++;return;}
+    records.push(r);added++;
+  });
+  let msg=`Added ${added} transaction${added!==1?'s':''}.`;
+  if(dupes)msg+=` Skipped ${dupes} already in the grid.`;
+  flashParse(msg,true);
+  renderAnalyzer();
+  $('json-in').value='';
+}
+
+function flashParse(msg,ok){
+  const el=$('parse-msg');el.textContent=msg;el.className='parse-msg '+(ok?'ok':'err');
+}
+
+function renderAnalyzer(){
+  const has=records.length>0;
+  $('empty-state').style.display=has?'none':'block';
+  $('count-bar').style.display=has?'flex':'none';
+  $('view-tabs').style.display=has?'flex':'none';
+  // panes follow the active tab, but hide all when empty
+  ['view-cards','view-matrix','view-codes'].forEach(id=>{
+    const pane=$(id);
+    if(!has){pane.style.display='none';return;}
+    pane.style.display=(id==='view-'+activeView)?'block':'none';
+  });
+  if(!has)return;
+
+  const refer=records.filter(r=>r.isRefer);
+  const pass=records.filter(r=>!r.isRefer);
+  $('c-total').textContent=records.length;
+  $('c-refer').textContent=refer.length;
+  $('c-pass').textContent=pass.length;
+  const th=records.map(r=>r.threshold).find(t=>t!==null&&t!==undefined);
+  $('c-thresh').textContent=(th!==undefined&&th!==null)?th.toFixed(2):'—';
+
+  const body=$('grid-body');body.innerHTML='';
+  records.forEach((r,i)=>{
+    const sigCls=(r.sigma!==null&&th!=null&&r.sigma>=th)?'above':'';
+    const driverChips=r.drivers.length
+      ? r.drivers.map(d=>`<span class="driver-chip">${d}</span>`).join('')
+      : '<span class="driver-none">no module forced friction</span>';
+
+    // expandable wrapper row
+    const wrap=document.createElement('div');
+    wrap.className='txn-card'+(r.isRefer?' is-refer':'');
+    wrap.innerHTML=`
+      <button class="txn-summary" data-toggle="${i}" aria-expanded="false">
+        <span class="caret">▸</span>
+        <span class="tref copy-ref" data-full="${r.ref}" title="${r.ref} — click to copy">${r.ref.slice(0,13)}…</span>
+        <span class="tdec">${r.isRefer?'<span class="tag-refer">'+(r.decision||'refer')+'</span>':'<span class="tag-pass">'+(r.decision||'accept')+'</span>'}</span>
+        <span class="tdrivers">Referred on: ${r.isRefer?driverChips:'<span class="driver-none">passed</span>'}</span>
+        <span class="tquick">
+          <span class="${sigCls}">Sigma ${fmt(r.sigma)}</span>
+        </span>
+        <span class="tdel"><span class="del-x" data-del="${i}" title="remove">&times;</span></span>
+      </button>
+      <div class="txn-detail" data-detail="${i}">
+        <div class="area-grid">
+          ${r.areas.map(a=>areaBlock(a,th)).join('')}
+        </div>
+        ${r.areas.find(a=>a.key==='kyc'&&a.fields)?kycBlock(r.areas.find(a=>a.key==='kyc')):''}
+      </div>`;
+    body.appendChild(wrap);
+  });
+
+  // expand/collapse
+  body.querySelectorAll('[data-toggle]').forEach(btn=>btn.addEventListener('click',e=>{
+    if(e.target.closest('[data-del]'))return; // delete handled separately
+    if(e.target.closest('.copy-ref')){       // copying the ref shouldn't toggle
+      e.stopPropagation();
+      const el=e.target.closest('.copy-ref');
+      const full=el.dataset.full;
+      copyText(full).then(()=>flashCopied(el, el.textContent));
+      return;
+    }
+    const i=btn.dataset.toggle;
+    const d=body.querySelector(`[data-detail="${i}"]`);
+    const open=d.classList.toggle('open');
+    btn.setAttribute('aria-expanded',open);
+    btn.querySelector('.caret').textContent=open?'▾':'▸';
+  }));
+  body.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',e=>{
+    e.stopPropagation();
+    records.splice(+b.dataset.del,1);renderAnalyzer();
+  }));
+
+  renderMatrix(th);
+  renderCodeTable();
+}
+
+// render one module area block; highlight if it drove friction
+function areaBlock(a,th){
+  const driver=a.isDriver;
+  const sub=a.subDecision?`<span class="area-dec ${driver?'dec-refer':'dec-accept'}">${a.subDecision}</span>`:'';
+  const scoreStr=a.score!==null?`<span class="area-score">${fmt(a.score)}</span>`:'';
+  const codes=a.codes.length
+    ? a.codes.map(c=>`<span class="mini-code">${c}</span>`).join('')
+    : '<span class="mini-empty">no codes</span>';
+  return `
+    <div class="area-block${driver?' driver':''}">
+      <div class="area-head">
+        <span class="area-name">${a.label}${driver?' <span class="driver-star">● driver</span>':''}</span>
+        <span class="area-meta">${scoreStr}${sub}</span>
+      </div>
+      <div class="area-codes">${codes}</div>
+    </div>`;
+}
+
+function kycBlock(a){
+  const f=a.fields;if(!f)return'';
+  const order=['firstName','surName','streetAddress','city','state','zip','mobileNumber','dob','ssn'];
+  const cells=order.filter(k=>k in f).map(k=>{
+    const v=f[k];const low=(typeof v==='number'&&v<0.5);
+    return `<div class="kyc-cell${low?' kyc-low':''}"><span>${k}</span><b>${fmt(v)}</b></div>`;
+  }).join('');
+  return `<div class="kyc-wrap"><div class="kyc-title">KYC field validations <span class="kyc-hint">low values (&lt;0.50) flagged</span></div><div class="kyc-fields">${cells}</div></div>`;
+}
+
+/* ----- Compare side by side: every transaction as a column ----- */
+const MATRIX_ROWS=[
+  {section:'Decision'},
+  {label:'Outcome', get:r=>r.isRefer?`<span class="tag-refer">${r.decision||'refer'}</span>`:`<span class="tag-pass">${r.decision||'accept'}</span>`},
+  {label:'Driver module', get:r=>r.isRefer?(r.drivers.length?r.drivers.join(', '):'—'):'—', driver:true},
+  {section:'Scores'},
+  {label:'Sigma fraud', get:r=>fmt(r.sigma), score:'sigma'},
+  {label:'Synthetic', get:r=>fmt(r.synthetic)},
+  {label:'Phone risk', get:r=>fmt(r.phone)},
+  {label:'Email risk', get:r=>fmt(r.email)},
+  {label:'Address risk', get:r=>fmt(r.address)},
+  {label:'Name·Phone corr.', get:r=>fmt(r.namePhone)},
+  {label:'KYC mobile valid.', get:r=>fmt(r.mobileValid)},
+  {section:'Reason codes (per module)'}
+];
+
+function renderMatrix(th){
+  const t=$('matrix-table');t.innerHTML='';
+  // header row of transaction refs
+  let head='<thead><tr><th class="rowhead">Field</th>';
+  records.forEach(r=>{
+    head+=`<th><span class="copy-ref" data-full="${r.ref}" title="${r.ref} — click to copy">${r.ref.slice(0,8)}…</span><span class="coldec">${r.isRefer?'<span class="tag-refer">'+(r.decision||'refer')+'</span>':'<span class="tag-pass">'+(r.decision||'accept')+'</span>'}</span></th>`;
+  });
+  head+='</tr></thead>';
+  let bodyHtml='<tbody>';
+  MATRIX_ROWS.forEach(row=>{
+    if(row.section){
+      bodyHtml+=`<tr class="section-row"><th class="rowhead">${row.section}</th>${records.map(()=>'<td></td>').join('')}</tr>`;
+      return;
+    }
+    bodyHtml+=`<tr><th class="rowhead">${row.label}</th>`;
+    records.forEach(r=>{
+      let cls='';
+      if(row.score==='sigma'&&r.sigma!==null&&th!=null&&r.sigma>=th)cls='above';
+      if(row.driver&&r.isRefer&&r.drivers.length)cls='driver-cell';
+      bodyHtml+=`<td class="${cls}">${row.get(r)}</td>`;
+    });
+    bodyHtml+='</tr>';
+  });
+  // one row per module showing its codes for each transaction
+  AREAS.forEach(a=>{
+    bodyHtml+=`<tr><th class="rowhead">${a.label}</th>`;
+    records.forEach(r=>{
+      const area=r.areas.find(x=>x.key===a.k);
+      const codes=(area&&area.codes.length)?area.codes.map(c=>`<span class="mini-code">${c}</span>`).join(''):'<span class="mini-empty">—</span>';
+      bodyHtml+=`<td class="codes-cell">${codes}</td>`;
+    });
+    bodyHtml+='</tr>';
+  });
+  bodyHtml+='</tbody>';
+  t.innerHTML=head+bodyHtml;
+  t.querySelectorAll('.copy-ref').forEach(el=>el.addEventListener('click',()=>{
+    copyText(el.dataset.full).then(()=>flashCopied(el, el.textContent));
+  }));
+}
+
+/* ----- Reason-code overlap: raw counts, who carries each code ----- */
+function renderCodeTable(){
+  const refer=records.filter(r=>r.isRefer), pass=records.filter(r=>!r.isRefer);
+  const data={}; // code -> {n, r, p, txns:[]}
+  records.forEach(r=>{
+    r.codes.forEach(c=>{
+      if(!data[c])data[c]={n:0,r:0,p:0,txns:[]};
+      data[c].n++; data[c].txns.push(r);
+      if(r.isRefer)data[c].r++; else data[c].p++;
+    });
+  });
+  let rows=Object.entries(data).map(([c,d])=>({code:c,...d,both:d.r>0&&d.p>0}));
+
+  const sort=$('code-sort').value;
+  const onlyBoth=$('code-onlyboth').checked;
+  if(onlyBoth)rows=rows.filter(r=>r.both);
+  rows.sort((a,b)=>{
+    if(sort==='code')return a.code.localeCompare(b.code);
+    if(sort==='split'){if(a.both!==b.both)return a.both?-1:1;return b.n-a.n;}
+    return b.n-a.n; // freq
+  });
+
+  const max=Math.max(1,...rows.map(r=>r.n));
+  const t=$('codetable');
+  let html=`<thead><tr><th>Code</th><th>In # txns</th><th>Frequency</th><th>Refer / Pass split</th><th></th></tr></thead><tbody>`;
+  if(!rows.length){html+=`<tr><td colspan="5" style="text-align:center;color:var(--ink-soft);font-style:italic">No reason codes ${onlyBoth?'appear in both groups yet':'found'}.</td></tr>`;}
+  rows.forEach((r,idx)=>{
+    html+=`<tr class="clickable ${r.both?'both-row':''}" data-coderow="${idx}">
+      <td class="ccode">${r.code}${r.both?' <span title="appears in both referred and passed" style="font-size:10px">◆ both</span>':''}</td>
+      <td>${r.n} of ${records.length}</td>
+      <td><span class="bar"><i style="width:${Math.round(r.n/max*100)}%"></i></span></td>
+      <td class="split"><span class="r">${r.r}R</span> / <span class="p">${r.p}P</span></td>
+      <td style="color:var(--signal);font-size:12px">show ▾</td>
+    </tr>
+    <tr class="code-row-detail" data-codedetail="${idx}" style="display:none"><td colspan="5">
+      <div class="who">${r.txns.map(x=>`<span class="${x.isRefer?'is-r':'is-p'}" title="${x.ref}">${x.ref.slice(0,8)}…</span>`).join('')}</div>
+    </td></tr>`;
+  });
+  html+='</tbody>';
+  t.innerHTML=html;
+  t.querySelectorAll('[data-coderow]').forEach(tr=>tr.addEventListener('click',()=>{
+    const d=t.querySelector(`[data-codedetail="${tr.dataset.coderow}"]`);
+    d.style.display=d.style.display==='none'?'table-row':'none';
+  }));
+}
+
+/* ----- view tabs ----- */
+let activeView='cards';
+document.querySelectorAll('.vtab').forEach(tab=>tab.addEventListener('click',()=>{
+  activeView=tab.dataset.view;
+  document.querySelectorAll('.vtab').forEach(x=>x.classList.toggle('active',x===tab));
+  renderAnalyzer();
+}));
+$('code-sort').addEventListener('change',renderCodeTable);
+$('code-onlyboth').addEventListener('change',renderCodeTable);
+
+$('btn-add').addEventListener('click',()=>{
+  const t=$('json-in').value;
+  if(!t.trim()){flashParse('Paste a transaction JSON first.',false);return;}
+  addFromText(t);
+});
+$('btn-clear-data').addEventListener('click',()=>{
+  if(records.length&&!confirm('Remove all parsed transactions?'))return;
+  records.length=0;flashParse('',true);renderAnalyzer();
+});
+renderAnalyzer();
+</script>
+</body>
+</html>
